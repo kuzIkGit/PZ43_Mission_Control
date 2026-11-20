@@ -19,18 +19,41 @@ function resetStages() {
       (document.querySelector(`#stage-${name}`).className = "step-card"),
   );
 }
-
 // TODO 1. Каждые 650 мс уменьшайте seconds через setInterval.
 // Когда seconds станет 0, вызовите clearInterval и onDone().
-function startCountdown(onDone) {}
+function startCountdown(onDone) {
+  clearInterval(intervalId);
+  intervalId = setInterval(() => {
+    seconds = Math.max(0, seconds - 1);
+    secondsText.textContent = seconds;
+
+    if (seconds === 0) {
+      clearInterval(intervalId);
+      intervalId = null;
+      onDone();
+    }
+  }, 650);
+}
 
 // TODO 2. Через 800 мс завершите проверку систем и вызовите onDone().
-function checkSystems(onDone) {}
-
+function checkSystems(onDone) {
+  setTimeout(() => {
+    onDone();
+  }, 800);
+}
 // TODO 3. Верните Promise с задержкой 900 мс.
 // Если shouldFail = true, вызовите reject(new Error(...)), иначе resolve(...).
-function requestPermission(shouldFail) {}
-
+function requestPermission(shouldFail) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (shouldFail) {
+        reject(new Error("Разрешение на запуск не получено."));
+      } else {
+        resolve("Разрешение получено.");
+      }
+    }, 900);
+  });
+}
 // TODO 4. Дополните готовую async-функцию, которая последовательно:
 // а) ждёт отсчёт, обернув callback в Promise;
 // б) ждёт проверку систем, обернув callback в Promise;
@@ -46,27 +69,22 @@ async function launchMission() {
   secondsText.textContent = seconds;
   result.textContent = "Подготовка...";
   status.className = "status status--working";
-
   try {
     setStage("countdown", "active");
     status.textContent = "Идёт отсчёт...";
-    // TODO 4а. Дождитесь startCountdown, обернув callback в Promise.
-
+    await new Promise((resolve) => startCountdown(resolve));
     setStage("countdown", "done");
     setStage("systems", "active");
     status.textContent = "Проверка систем...";
-    // TODO 4б. Дождитесь checkSystems, обернув callback в Promise.
-
+    await new Promise((resolve) => checkSystems(resolve));
     setStage("systems", "done");
     setStage("permission", "active");
     status.textContent = "Запрос разрешения...";
-    // TODO 4в. Дождитесь requestPermission через await.
-    // Сохраните ответ в переменную answer.
-
+    const answer = await requestPermission(failCheckbox.checked);
     setStage("permission", "done");
     result.textContent = "Миссия запущена!";
     status.className = "status status--success";
-    // TODO 4г. Выведите полученный ответ в status.textContent.
+    status.textContent = answer;
   } catch (error) {
     result.textContent = "Запуск отменён";
     status.className = "status status--error";
@@ -76,7 +94,6 @@ async function launchMission() {
     resetButton.disabled = false;
   }
 }
-
 launchButton.addEventListener("click", launchMission);
 resetButton.addEventListener("click", () => {
   if (launchButton.disabled) return; // во время запуска сброс недоступен
